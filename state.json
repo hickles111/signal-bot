@@ -15,14 +15,14 @@
         "Stop sized to volatility (2x hourly ATR)"
       ],
       "session": "New York session",
-      "stop": 1.0952665628205198,
-      "hits": 0,
+      "stop": 1.09328,
+      "hits": 1,
       "status": "open",
-      "result_r": 0.0,
+      "result_r": 0.5,
       "risk_gbp": 1.5172825122927602,
       "lots": 0.01,
       "too_big": true,
-      "last_seen": "2026-11-30T02:45:00+00:00"
+      "last_seen": "2026-11-30T12:15:00+00:00"
     }
   ],
   "closed": [
@@ -676,10 +676,10 @@
     }
   ],
   "last_bar": {
-    "XAU_USD": "2026-11-30T01:00:00+00:00",
-    "EUR_USD": "2026-11-30T01:00:00+00:00",
-    "GBP_USD": "2026-11-30T01:00:00+00:00",
-    "XAG_USD": "2026-11-30T01:00:00+00:00"
+    "XAU_USD": "2026-11-30T11:00:00+00:00",
+    "EUR_USD": "2026-11-30T11:00:00+00:00",
+    "GBP_USD": "2026-11-30T11:00:00+00:00",
+    "XAG_USD": "2026-11-30T11:00:00+00:00"
   },
   "last_summary": "2026-10-26",
   "sent_per_day": {
