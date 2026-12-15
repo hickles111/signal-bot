@@ -1,30 +1,6 @@
 {
   "open": [
     {
-      "inst": "XAG_USD",
-      "side": "SELL",
-      "time": "2026-12-14T17:00:00+00:00",
-      "entry": 41.9465,
-      "sl": 42.83454881734083,
-      "tp1": 40.614426773988754,
-      "tp2": 39.28235354797751,
-      "tp3": 37.95028032196626,
-      "reasons": [
-        "Daily downtrend (below the 50-day average)",
-        "Broke the 48-hour low (42.099)",
-        "Stop sized to volatility (2x hourly ATR)"
-      ],
-      "session": "London/New York overlap",
-      "stop": 42.83454881734083,
-      "hits": 0,
-      "status": "open",
-      "result_r": 0.0,
-      "risk_gbp": 34.55335309954675,
-      "lots": 0.01,
-      "too_big": true,
-      "last_seen": "2026-12-14T17:00:00+00:00"
-    },
-    {
       "inst": "GBP_USD",
       "side": "SELL",
       "time": "2026-12-14T17:00:00+00:00",
@@ -46,7 +22,7 @@
       "risk_gbp": 2.5177269633883728,
       "lots": 0.01,
       "too_big": true,
-      "last_seen": "2026-12-14T17:00:00+00:00"
+      "last_seen": "2026-12-15T13:15:00+00:00"
     }
   ],
   "closed": [
@@ -745,13 +721,37 @@
       "lots": 0.01,
       "too_big": true,
       "last_seen": "2026-12-04T12:15:00+00:00"
+    },
+    {
+      "inst": "XAG_USD",
+      "side": "SELL",
+      "time": "2026-12-14T17:00:00+00:00",
+      "entry": 41.9465,
+      "sl": 42.83454881734083,
+      "tp1": 40.614426773988754,
+      "tp2": 39.28235354797751,
+      "tp3": 37.95028032196626,
+      "reasons": [
+        "Daily downtrend (below the 50-day average)",
+        "Broke the 48-hour low (42.099)",
+        "Stop sized to volatility (2x hourly ATR)"
+      ],
+      "session": "London/New York overlap",
+      "stop": 42.83454881734083,
+      "hits": 0,
+      "status": "loss",
+      "result_r": -1.0,
+      "risk_gbp": 34.55335309954675,
+      "lots": 0.01,
+      "too_big": true,
+      "last_seen": "2026-12-15T07:15:00+00:00"
     }
   ],
   "last_bar": {
-    "XAU_USD": "2026-12-14T16:00:00+00:00",
-    "EUR_USD": "2026-12-14T16:00:00+00:00",
-    "GBP_USD": "2026-12-14T16:00:00+00:00",
-    "XAG_USD": "2026-12-14T16:00:00+00:00"
+    "XAU_USD": "2026-12-15T12:00:00+00:00",
+    "EUR_USD": "2026-12-15T12:00:00+00:00",
+    "GBP_USD": "2026-12-15T12:00:00+00:00",
+    "XAG_USD": "2026-12-15T12:00:00+00:00"
   },
   "last_summary": "2026-10-26",
   "sent_per_day": {
