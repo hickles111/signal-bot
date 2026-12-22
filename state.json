@@ -1,30 +1,5 @@
 {
-  "open": [
-    {
-      "inst": "XAU_USD",
-      "side": "SELL",
-      "time": "2026-12-22T10:00:00+00:00",
-      "entry": 3587.6,
-      "sl": 3615.5074233794408,
-      "tp1": 3545.7388649308386,
-      "tp2": 3503.8777298616774,
-      "tp3": 3462.016594792516,
-      "reasons": [
-        "Daily downtrend (below the 50-day average)",
-        "Broke the 48-hour low (3,588.96)",
-        "Stop sized to volatility (2x hourly ATR)"
-      ],
-      "session": "London session",
-      "stop": 3615.5074233794408,
-      "hits": 0,
-      "status": "open",
-      "result_r": 0.0,
-      "risk_gbp": 21.836452778079252,
-      "lots": 0.01,
-      "too_big": true,
-      "last_seen": "2026-12-22T10:00:00+00:00"
-    }
-  ],
+  "open": [],
   "closed": [
     {
       "inst": "XAU_USD",
@@ -793,13 +768,37 @@
       "lots": 0.01,
       "too_big": true,
       "last_seen": "2026-12-17T20:30:00+00:00"
+    },
+    {
+      "inst": "XAU_USD",
+      "side": "SELL",
+      "time": "2026-12-22T10:00:00+00:00",
+      "entry": 3587.6,
+      "sl": 3615.5074233794408,
+      "tp1": 3545.7388649308386,
+      "tp2": 3503.8777298616774,
+      "tp3": 3462.016594792516,
+      "reasons": [
+        "Daily downtrend (below the 50-day average)",
+        "Broke the 48-hour low (3,588.96)",
+        "Stop sized to volatility (2x hourly ATR)"
+      ],
+      "session": "London session",
+      "stop": 3615.5074233794408,
+      "hits": 0,
+      "status": "loss",
+      "result_r": -1.0,
+      "risk_gbp": 21.836452778079252,
+      "lots": 0.01,
+      "too_big": true,
+      "last_seen": "2026-12-22T15:00:00+00:00"
     }
   ],
   "last_bar": {
-    "XAU_USD": "2026-12-22T09:00:00+00:00",
-    "EUR_USD": "2026-12-22T09:00:00+00:00",
-    "GBP_USD": "2026-12-22T09:00:00+00:00",
-    "XAG_USD": "2026-12-22T09:00:00+00:00"
+    "XAU_USD": "2026-12-22T16:00:00+00:00",
+    "EUR_USD": "2026-12-22T16:00:00+00:00",
+    "GBP_USD": "2026-12-22T16:00:00+00:00",
+    "XAG_USD": "2026-12-22T16:00:00+00:00"
   },
   "last_summary": "2026-10-26",
   "sent_per_day": {
