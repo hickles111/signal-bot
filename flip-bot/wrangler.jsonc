@@ -1,0 +1,9 @@
+{
+  "name": "flip-bot",
+  "main": "flip-bot.js",
+  "compatibility_date": "2026-12-01",
+  "triggers": { "crons": ["* * * * *"] },
+  "kv_namespaces": [{ "binding": "FLIPS" }],
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}
