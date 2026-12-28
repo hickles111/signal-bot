@@ -6,6 +6,10 @@ Posts to Discord when it finds something you could resell for £25+ profit. It n
 - 🟢 **Worth buying:** the sums work, using sold prices you've entered. Pings everyone.
 - 🟡 **Read the description:** the price works, but the seller doesn't clearly say it's in good condition.
 - 🟠 **Suspiciously cheap:** could be fake or faulty.
+- 🔨 **Auction ending:** the bidding is still well under your limit. Tells you the most to bid.
+- 🤝 **Worth making an offer:** one list at about 6pm of pairs that haven't sold and are just over your limit.
+
+Everything except 🔵 and 🟢 shop deals needs the eBay keys in part 4.
 
 ## 1. Discord
 
@@ -38,6 +42,8 @@ Look up each model in the eBay app with the **Sold items** filter on. Use a midd
 | `PRICES_DATE` | `2026-12-28` |
 
 The numbers above are only examples. After 30 days the bot stops using them until you re-check.
+
+Fewer models means faster alerts. With four, each is checked about every 80 seconds. With all of them, it's about every 3 minutes.
 
 Model names: `xt6` `nb990v2` `nb990v3` `nb990v4` `nb990v5` `nb990v6` `nb991` `nb992` `nb993` `kayano14` `detroit` `sisweat`
 

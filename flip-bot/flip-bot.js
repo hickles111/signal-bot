@@ -1,6 +1,7 @@
 /*
   FLIP BOT - tells you on Discord about things you could resell for at least 25 pounds profit.
-    1. Used pairs and jackets listed too cheaply on eBay UK (eBay's official API)
+    1. Used pairs and jackets listed too cheaply on eBay UK (eBay's official API), including
+       misspelt or vague listings, auctions about to end cheaply, and sellers worth making an offer to
     2. Shop sale trainers, from the public hotukdeals feed (Sports Direct, Flannels, JD, End and more)
   Runs free on Cloudflare Workers. It never buys anything.
 
@@ -17,7 +18,7 @@
   A model with no price in PRICES is ignored. After 30 days the bot stops and asks you to re-check.
 */
 
-const VERSION = "1.1";
+const VERSION = "1.2";
 
 // ---------------------------------------------------------------- rules you can change
 const RULES = {
@@ -35,8 +36,14 @@ const RULES = {
   priceDays: 30,          // sold prices older than this are not trusted
   lookBackHours: 8,       // so overnight listings are picked up in the morning
   startHour: 6,           // UK time; it rests from midnight to 6am to stay inside eBay's daily limit
-  searchesPerRun: 4,
+  searchesPerRun: 3,
   maxDetailsPerRun: 6,
+  maxDetailsPerDay: 500,  // keeps the whole day under eBay's limit of 5,000 requests
+  auctionMinutes: 35,     // how long before the end to look at an auction
+  auctionRoom: 0.8,       // the bid must still be under 80% of your limit
+  offerHour: 18,          // when the daily "make an offer" list is posted
+  offerAge: 10,           // only listings that have sat unsold for this many days
+  offerStretch: 1.3,      // and are priced up to 30% over your limit
   shopPostage: 5,         // what a shop usually charges for delivery
   shopMaxPrice: 60,       // shop deals above this are ignored unless you've given a new price for that model
   shopPerDay: 10,         // most shop deals to post in a day
@@ -44,29 +51,32 @@ const RULES = {
 };
 
 // ---------------------------------------------------------------- what to look for
-const NB = /\bnew\s?ball?ance\b|\bnb\b/i;
+// Spelt loosely on purpose: most people search the right spelling, so misspelt listings get fewer buyers.
+const NB = /\bnew\s?b[ae]l+[ae]n[cs]e?s?\b|\bnb\b/i;
+const SALOMON = /\bs[aeo]l+[aeo]m[aeo]n+s?\b/i, ASICS = /\ba[sc]+ic+s?\b/i, KAYANO14 = /\bk[aey]{1,2}[aey]?n+o[\s-]?14\b/i, CARHARTT = /\bcar+h+[ae]?r*t+\b/i, STONE = /\bstone?\s?is?land\b/i;
 const MODELS = [
-  { id: "xt6", name: "Salomon XT-6", kind: "shoe", all: [/\bs[ao]lomon\b/i, /\bxt[\s-]?6\b/i],
+  { id: "xt6", brand: "salomon", name: "Salomon XT-6", kind: "shoe", all: [SALOMON, /\bxt[\s-]?6\b/i],
     not: /expanse|pathway|xt[\s-]?4|xt[\s-]?wings|quest|speedcross/i, label: "tongue label with the L-number" },
-  { id: "nb990v2", name: "New Balance 990v2", kind: "shoe", all: [NB, /\bm?990\s?v2\b|\bm990[a-z]{2}2\b/i], label: "size label with the M990..2 code" },
-  { id: "nb990v3", name: "New Balance 990v3", kind: "shoe", all: [NB, /\bm?990\s?v3\b|\bm990[a-z]{2}3\b/i], label: "size label with the M990..3 code" },
-  { id: "nb990v4", name: "New Balance 990v4", kind: "shoe", all: [NB, /\b[mu]?990\s?v4\b|\b[mu]990[a-z]{2}4\b/i], label: "size label with the 990..4 code" },
-  { id: "nb990v5", name: "New Balance 990v5", kind: "shoe", all: [NB, /\bm?990\s?v5\b|\bm990[a-z]{2}5\b/i], label: "size label with the M990..5 code" },
-  { id: "nb990v6", name: "New Balance 990v6", kind: "shoe", all: [NB, /\bu?990\s?v6\b|\bu990[a-z]{2}6\b/i], label: "size label with the U990..6 code" },
-  { id: "nb991", name: "New Balance 991", kind: "shoe", all: [NB, /\b[mu]?991(\s?v[12])?\b|\b[mu]991[a-z0-9]{2,4}\b/i], label: "size label and Made in UK tongue" },
-  { id: "nb992", name: "New Balance 992", kind: "shoe", all: [NB, /\b[mu]?992\b|\b[mu]992[a-z]{2}\b/i], label: "size label and Made in USA tongue" },
-  { id: "nb993", name: "New Balance 993", kind: "shoe", all: [NB, /\b[mu]?r?993\b|\bmr993[a-z]{2}\b/i], label: "size label and Made in USA tongue" },
-  { id: "kayano14", name: "ASICS Gel-Kayano 14", kind: "shoe", all: [/\basics\b/i, /\bkayano[\s-]?14\b/i], label: "size label with the 1201A/1203A code" },
-  { id: "detroit", name: "Carhartt Detroit jacket", kind: "clothes", all: [/\bcarhartt\b/i, /\bdetroit\b/i],
+  { id: "nb990v2", brand: "new balance", name: "New Balance 990v2", kind: "shoe", all: [NB, /\bm?990\s?v2\b|\bm990[a-z]{2}2\b/i], label: "size label with the M990..2 code" },
+  { id: "nb990v3", brand: "new balance", name: "New Balance 990v3", kind: "shoe", all: [NB, /\bm?990\s?v3\b|\bm990[a-z]{2}3\b/i], label: "size label with the M990..3 code" },
+  { id: "nb990v4", brand: "new balance", name: "New Balance 990v4", kind: "shoe", all: [NB, /\b[mu]?990\s?v4\b|\b[mu]990[a-z]{2}4\b/i], label: "size label with the 990..4 code" },
+  { id: "nb990v5", brand: "new balance", name: "New Balance 990v5", kind: "shoe", all: [NB, /\bm?990\s?v5\b|\bm990[a-z]{2}5\b/i], label: "size label with the M990..5 code" },
+  { id: "nb990v6", brand: "new balance", name: "New Balance 990v6", kind: "shoe", all: [NB, /\bu?990\s?v6\b|\bu990[a-z]{2}6\b/i], label: "size label with the U990..6 code" },
+  { id: "nb991", brand: "new balance", name: "New Balance 991", kind: "shoe", all: [NB, /\b[mu]?991(\s?v[12])?\b|\b[mu]991[a-z0-9]{2,4}\b/i], label: "size label and Made in UK tongue" },
+  { id: "nb992", brand: "new balance", name: "New Balance 992", kind: "shoe", all: [NB, /\b[mu]?992\b|\b[mu]992[a-z]{2}\b/i], label: "size label and Made in USA tongue" },
+  { id: "nb993", brand: "new balance", name: "New Balance 993", kind: "shoe", all: [NB, /\b[mu]?r?993\b|\bmr993[a-z]{2}\b/i], label: "size label and Made in USA tongue" },
+  { id: "kayano14", brand: "asics", name: "ASICS Gel-Kayano 14", kind: "shoe", all: [ASICS, KAYANO14], label: "size label with the 1201A/1203A code" },
+  { id: "detroit", brand: "carhartt", name: "Carhartt Detroit jacket", kind: "clothes", all: [CARHARTT, /\bdetroit\b/i],
     not: /vest|gilet|shirt|hoodie/i, label: "neck label and care label" },
-  { id: "sisweat", name: "Stone Island sweatshirt or jumper", kind: "clothes", minFeedback: 100,
-    all: [/\bstone\s?island\b/i, /sweat\s?shirt|crew\s?neck|jumper|sweater|\bknit/i],
+  { id: "sisweat", brand: "stone island", name: "Stone Island sweatshirt or jumper", kind: "clothes", minFeedback: 100,
+    all: [STONE, /sweat\s?shirt|crew\s?neck|jumper|sweater|\bknit/i],
     not: /hoodie|\bt-?shirt|\bpolo\b|shadow project/i, label: "Certilogo code, then check it at certilogo.com" },
 ];
 
+const NB990 = ["nb990v2", "nb990v3", "nb990v4", "nb990v5", "nb990v6"];
 const SEARCHES = [
   { q: "salomon xt-6", ids: ["xt6"] },
-  { q: "new balance 990", ids: ["nb990v2", "nb990v3", "nb990v4", "nb990v5", "nb990v6"] },
+  { q: "new balance 990", ids: NB990 },
   { q: "new balance 991", ids: ["nb991"] },
   { q: "new balance 992", ids: ["nb992"] },
   { q: "new balance 993", ids: ["nb993"] },
@@ -75,6 +85,14 @@ const SEARCHES = [
   { q: "stone island sweatshirt", ids: ["sisweat"] },
   { q: "stone island jumper", ids: ["sisweat"] },
 ];
+const TYPOS = [
+  { q: "soloman xt6", ids: ["xt6"] }, { q: "saloman xt-6", ids: ["xt6"] }, { q: "solomon xt-6", ids: ["xt6"] },
+  { q: "new ballance 990", ids: NB990 }, { q: "new balence 990", ids: NB990 }, { q: "nb 990", ids: NB990 },
+  { q: "asics kyano 14", ids: ["kayano14"] }, { q: "asics gel kayno 14", ids: ["kayano14"] },
+  { q: "carhart detroit jacket", ids: ["detroit"] },
+];
+// eBay needs a category when searching auctions and offers
+const CATEGORY = { shoe: "15709", detroit: "57988", sisweat: "155183" };
 
 const FEED = "https://www.hotukdeals.com/rss/tag/trainers";
 const SHOP_BRANDS = /\b(nike|jordan|adidas|new balance|asics|salomon|hoka|on running|saucony|mizuno|birkenstock|timberland)\b/i;
@@ -104,6 +122,26 @@ export function matchModel(text, ids) {
   return hits.length === 1 ? hits[0] : null;   // two models in one title = unclear, so skip
 }
 
+// "New Balance 990 size 9" with no version. The seller may not know what they have.
+export const isVague990 = (title, ids) => (!ids || ids.includes("nb990v6")) && NB.test(title) && /\b[mu]?990\b/i.test(title) && !/\bv\s?\d\b|990v\d|\b(991|992|993)\b/i.test(title);
+
+// Work out the version from the details or the style code (M990GL4, U990TB6...).
+export function versionOf(item) {
+  const text = [aspect(item, "Model"), aspect(item, "Style Code"), aspect(item, "MPN"), aspect(item, "Product Line"), item.shortDescription, words(item)].join(" ");
+  const v = new Set([...text.matchAll(/990\s?v\s?([2-6])\b/gi), ...text.matchAll(/\b[MUW]990[A-Z]{2}([2-6])\b/g)].map(m => m[1]));
+  return v.size === 1 ? "nb990v" + [...v][0] : null;
+}
+
+// What to do with a vague 990: use the real version if we can find it. If not, only go on when
+// at least 3 versions have prices, so the cheapest one is a safe guess.
+export function settle990(item, prices) {
+  const v = versionOf(item);
+  if (v) return prices[v] ? { model: MODELS.find(m => m.id === v) } : { no: "no sold price for that 990 version" };
+  return NB990.filter(id => prices[id]).length >= 3 ? { model: MODELS.find(m => m.id === lowest990(prices)), unknown: true } : { no: "990 version unclear" };
+}
+
+const lowest990 = prices => { const have = NB990.filter(id => prices[id]); return have.length ? have.reduce((a, b) => prices[a] <= prices[b] ? a : b) : null; };
+
 export function shoeSizesIn(text) {
   const found = new Set();
   const num = "(\\d{1,2}(?:\\.5| ?1/2|½)?)";
@@ -113,6 +151,9 @@ export function shoeSizesIn(text) {
   if (!found.size) for (const m of text.matchAll(new RegExp(`(?<![\\w./-])${num}\\s*uk\\b`, "gi"))) add(m[1]);
   return [...found];
 }
+
+// The seller's own words, without the page code. Worked out once per item to save processing time.
+const words = item => item._words ??= String(item.description || item.shortDescription || "").slice(0, 15000).replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").trim().slice(0, 5000);
 
 const aspect = (item, ...names) => {
   for (const n of names) {
@@ -144,6 +185,13 @@ export function sizeOf(item, kind) {
 
 const r2 = n => Math.round(n * 100) / 100;
 
+// The highest item price (or bid) that keeps the total within your limit.
+export function maxPrice(item, model, sold) {
+  const at = p => { const m = money({ ...item, price: { value: p } }, model, sold); return m.cost <= m.maxCost; };
+  let p = Math.floor(sold); while (p > 0 && !at(p)) p--;
+  return p;
+}
+
 export function money(item, model, sold) {
   const price = +(item.price && item.price.value);
   const ship = (item.shippingOptions || []).map(o => o.shippingCost && +o.shippingCost.value).filter(n => n >= 0);
@@ -166,21 +214,29 @@ export function firstLook(item, ids, prices, now) {
   if (!made || now - made > RULES.lookBackHours * 3600e3) return null;
   if (!item.price || item.price.currency !== "GBP") return null;
   if (JUNK.test(item.title) || KIDS.test(item.title)) return null;
-  const model = matchModel(item.title, ids);
-  if (!model || !prices[model.id]) return null;
-  const m = money(item, model, prices[model.id]);
-  return m.cost <= m.maxCost ? { model, money: m } : null;
+  const got = titleModel(item.title, ids, prices);
+  if (!got) return null;
+  const m = money(item, got.model, prices[got.model.id]);
+  return m.cost <= m.maxCost ? { ...got, money: m } : null;
+}
+
+function titleModel(title, ids, prices) {
+  const model = matchModel(title, ids);
+  if (model) return prices[model.id] ? { model } : null;
+  if (!isVague990(title, ids)) return null;
+  const id = lowest990(prices);                 // judge it by the cheapest version until we know more
+  return id ? { model: MODELS.find(m => m.id === id), vague: true } : null;
 }
 
 // Full check with the item's own page data. Every rule must pass.
-export function fullCheck(item, model, sold) {
+export function fullCheck(item, model, sold, opts = {}) {
   const m = money(item, model, sold);
-  const text = [item.shortDescription, item.conditionDescription, String(item.description || "").slice(0, 20000).replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")].join(" ").replace(/&nbsp;|\s+/g, " ").replace(NOT_FLAWS, " ");
+  const text = [item.shortDescription, item.conditionDescription, words(item)].join(" ").replace(NOT_FLAWS, " ");
   const s = item.seller || {};
   const photos = (item.image ? 1 : 0) + (item.additionalImages || []).length;
   const size = sizeOf(item, model.kind);
   const no = [];
-  if (m.cost > m.maxCost) no.push("not enough profit");
+  if (!opts.anyPrice && m.cost > m.maxCost) no.push("not enough profit");
   if (!size.ok) no.push(size.why);
   if (+(s.feedbackScore || 0) < (model.minFeedback || RULES.minFeedback)) no.push("seller has too little feedback");
   if (+(s.feedbackPercentage || 0) < RULES.minPositive) no.push("seller feedback below " + RULES.minPositive + "%");
@@ -191,18 +247,18 @@ export function fullCheck(item, model, sold) {
   if (model.kind === "clothes" && (/\b(women'?s|womens|ladies|wmns)\b/i.test(item.title) || /women/i.test(aspect(item, "Department")))) no.push("women's cut");
   if (/fair|for parts/i.test(item.condition || "")) no.push("poor condition");
   const brand = aspect(item, "Brand");
-  if (brand && !(NB.test(item.title) && /^new balance/i.test(brand)) && !item.title.toLowerCase().replace(/ball?ance/, "balance").replace("solomon", "salomon").includes(brand.toLowerCase().split(" ")[0])) no.push("brand doesn't match the title");
+  if (brand && !brand.toLowerCase().replace(/[^a-z]/g, "").startsWith(model.brand.replace(/ /g, ""))) no.push("brand doesn't match the title");
   const am = aspect(item, "Model");
-  if (model.id.startsWith("nb990")) {
+  if (model.id.startsWith("nb990") && !opts.versionUnknown) {
     const v = am.match(/990\s?v(\d)/i);
     if (v && v[1] !== model.id.slice(-1)) no.push("model doesn't match the title");
   }
   if ((item.estimatedAvailabilities || []).some(a => a.estimatedAvailabilityStatus === "OUT_OF_STOCK")) no.push("already sold");
-  const said = [item.conditionDescription, String(item.shortDescription || item.description || "").slice(0, 20000).replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")].filter(Boolean).join(" ").replace(/&nbsp;|\s+/g, " ").trim().slice(0, 240);
-  const raw = [item.title, item.conditionDescription, String(item.shortDescription || item.description || "").slice(0, 20000).replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")].filter(Boolean).join(". ");
+  const said = [item.conditionDescription, words(item)].filter(Boolean).join(" ").trim().slice(0, 240);
+  const raw = [item.title, item.conditionDescription, item.shortDescription, words(item)].filter(Boolean).join(". ");
   const vouched = (GOOD.test(raw) || /^new|excellent/i.test(item.condition || "")) && !NOT_GOOD.test(raw);
   const suspicious = m.ratio < RULES.tooCheap;
-  return { pass: no.length === 0, level: suspicious ? "orange" : vouched ? "green" : "yellow", no, said, size: size.size, money: m, photos };
+  return { pass: no.length === 0, level: suspicious && !opts.auction ? "orange" : opts.versionUnknown ? "yellow" : vouched ? "green" : "yellow", vouched, no, said, size: size.size, money: m, photos };
 }
 
 export function pricesAge(dateText, now) {
@@ -315,7 +371,7 @@ async function discord(env, body) {
 
 const gbp = n => "£" + n.toFixed(2).replace(/\.00$/, "");
 
-export function alertMessage(n, item, model, res, now) {
+export function alertMessage(n, item, model, res, now, notes = []) {
   const m = res.money, s = item.seller || {};
   const mins = Math.max(0, Math.round((now - Date.parse(item.itemCreationDate || item.itemOriginDate)) / 60000));
   const soldLink = "https://www.ebay.co.uk/sch/i.html?_nkw=" + encodeURIComponent(model.name + " " + res.size) + "&LH_Sold=1&LH_Complete=1&LH_PrefLoc=1";
@@ -324,7 +380,8 @@ export function alertMessage(n, item, model, res, now) {
     `Should sell for about ${gbp(m.sell)}, leaving about **${gbp(m.profit)} profit** after fees and postage`,
     `${res.size} · ${item.condition || "Used"} · ${res.photos} photos · listed ${mins} min ago`,
     `Seller: ${s.feedbackScore} ratings, ${s.feedbackPercentage}% positive`,
-    (item.buyingOptions || []).includes("BEST_OFFER") ? "Takes offers" : null,
+    (item.buyingOptions || []).includes("BEST_OFFER") ? `Takes offers, so try ${gbp(Math.round(m.price * 0.85))} first` : null,
+    ...notes,
     res.said ? `Seller says: “${res.said}”` : "Seller wrote no description, so check the photos closely",
     "",
     "**Before you buy**",
@@ -385,6 +442,103 @@ export async function shops(env, now) {
   return out;
 }
 
+const WHERE = "priceCurrency:GBP,itemLocationCountry:GB,conditionIds:{1000|1500|2990|3000}";
+const readDay = async (env, today) => JSON.parse(await env.FLIPS.get("day:" + today) || '{"checked":0,"alerts":0,"why":{}}');
+
+// ---- auctions about to end while the bidding is still low
+export async function auctions(env, now) {
+  const uk = ukParts(now), hour = +uk.hour % 24, minute = Math.floor(now / 60000);
+  const prices = parsePrices(env.PRICES);
+  if (hour < RULES.startHour || minute % 2 !== 1 || !hasKeys(env) || !isFresh(env, now)) return null;
+  const searches = SEARCHES.filter(s => s.ids.some(id => prices[id]));
+  if (!searches.length) return null;
+  const s = searches[Math.floor(minute / 2) % searches.length], cat = CATEGORY[s.ids[0]] || CATEGORY.shoe;
+  const iso = t => new Date(t).toISOString().slice(0, 19) + "Z";
+  const filter = encodeURIComponent(`buyingOptions:{AUCTION},itemEndDate:[${iso(now + 4 * 6e4)}..${iso(now + RULES.auctionMinutes * 6e4)}],${WHERE.replace("priceCurrency:GBP,", "")}`);
+  const res = await ebay(env, `item_summary/search?q=${encodeURIComponent(s.q)}&category_ids=${cat}&sort=endingSoonest&limit=20&filter=${filter}`);
+  const out = { auctions: 0, alerts: 0 }, today = `${uk.year}-${uk.month}-${uk.day}`, d = await readDay(env, today);
+  let looked = false;
+  for (const it of (res && res.itemSummaries) || []) {
+    out.auctions++;
+    const c = auctionLook(it, s.ids, prices, now), key = "a:" + it.itemId;
+    if (!c || seenHere.has(key) || out.alerts >= 3 || d.checked >= RULES.maxDetailsPerDay) continue;
+    if ((await env.FLIPS.get(key)) !== null) { seenHere.add(key); continue; }
+    const full = await ebay(env, "item/" + encodeURIComponent(it.itemId));
+    const item = full && { ...it, ...full, price: c.bid };
+    const v = item && c.vague ? settle990(item, prices) : { model: c.model };
+    const model = v.model, unknown = !!v.unknown;
+    d.checked++; looked = true;
+    const r = item && !v.no ? fullCheck(item, model, prices[model.id], { auction: true, versionUnknown: unknown }) : { pass: false };
+    if (r.pass) {
+      const n = +(await env.FLIPS.get("count") || 0) + 1;
+      await discord(env, auctionMessage(n, item, model, r, now, prices[model.id], unknown));
+      await env.FLIPS.put("count", String(n)); out.alerts++; d.alerts++;
+    }
+    await env.FLIPS.put(key, "1", { expirationTtl: 86400 }); seenHere.add(key);
+  }
+  if (looked) await env.FLIPS.put("day:" + today, JSON.stringify(d), { expirationTtl: 3 * 86400 });
+  return out;
+}
+
+export function auctionLook(it, ids, prices, now) {
+  const left = (Date.parse(it.itemEndDate || "") - now) / 60000;
+  if (!(left > 2 && left <= RULES.auctionMinutes + 2) || JUNK.test(it.title) || KIDS.test(it.title)) return null;
+  const bid = it.currentBidPrice || it.price, got = titleModel(it.title, ids, prices);
+  if (!got || !bid || bid.currency !== "GBP") return null;
+  const m = money({ ...it, price: bid }, got.model, prices[got.model.id]);
+  return m.cost <= m.maxCost * RULES.auctionRoom ? { ...got, bid } : null;
+}
+
+export function auctionMessage(n, item, model, r, now, sold, unknown) {
+  const left = Math.round((Date.parse(item.itemEndDate) - now) / 60000), top = maxPrice(item, model, sold), s = item.seller || {};
+  return { content: r.vouched && !unknown ? "@everyone" : "", embeds: [{ title: `🔨 Auction ends in ${left} min #${n}: ${model.name}`.slice(0, 250), url: item.itemWebUrl, color: 0x8250df,
+    description: [`*${item.title}*`, "", `**Never bid over ${gbp(top)}.** It's at ${gbp(+item.price.value)} now, with ${item.bidCount || 0} bid${item.bidCount === 1 ? "" : "s"}`,
+      `Bid your top price once, in the last few seconds`, `${r.size} · ${item.condition || "Used"} · seller ${s.feedbackScore} ratings, ${s.feedbackPercentage}%`,
+      unknown ? "⚠️ The 990 version isn't clear, so your limit is based on the cheapest one" : null, r.said ? `Seller says: “${r.said}”` : "Seller wrote no description, so check the photos closely", "", `Check the ${model.label} before you bid.`].filter(x => x !== null).join("\n"),
+    thumbnail: item.image && item.image.imageUrl ? { url: item.image.imageUrl } : undefined }] };
+}
+
+// ---- once a day: things that haven't sold and are just over your limit
+export async function offers(env, now) {
+  const uk = ukParts(now), today = `${uk.year}-${uk.month}-${uk.day}`, prices = parsePrices(env.PRICES);
+  if (+uk.hour % 24 !== RULES.offerHour || !hasKeys(env) || !isFresh(env, now)) return null;
+  const searches = SEARCHES.filter(s => s.ids.some(id => prices[id])), step = +uk.minute, key = "offers:" + today;
+  if (!searches.length || step > searches.length) return null;
+  const list = JSON.parse(await env.FLIPS.get(key) || "[]");
+
+  if (step === searches.length) {                 // last step: post the best five
+    if (!list.length) return { offers: 0 };
+    const best = list.sort((a, b) => a.over - b.over).slice(0, 5);
+    await discord(env, { embeds: [{ title: "🤝 Worth making an offer today", color: 0x1a7f9c, description: "These haven't sold and are just over your limit.\n\n" + best.map(g => `**[${g.title.replace(/[\[\]]/g, "")}](${g.url})**\n${g.size} · asking ${gbp(g.ask)}. Start at ${gbp(Math.round(g.top * 0.85))}, and **don't go over ${gbp(g.top)}**`).join("\n\n").slice(0, 3800) }] });
+    for (const g of best) await env.FLIPS.put("o:" + g.id, "1", { expirationTtl: 7 * 86400 });
+    await env.FLIPS.put(key, "[]", { expirationTtl: 86400 });
+    return { offers: best.length };
+  }
+
+  const s = searches[step], high = Math.max(...s.ids.filter(id => prices[id]).map(id => prices[id]));   // one search a minute
+  const before = new Date(now - RULES.offerAge * 864e5).toISOString().slice(0, 19) + "Z";
+  const filter = encodeURIComponent(`buyingOptions:{BEST_OFFER},itemStartDate:[..${before}],price:[10..${high}],${WHERE}`);
+  const res = await ebay(env, `item_summary/search?q=${encodeURIComponent(s.q)}&category_ids=${CATEGORY[s.ids[0]] || CATEGORY.shoe}&sort=price&limit=30&filter=${filter}`);
+  const found = ((res && res.itemSummaries) || []).map(it => ({ it, ...offerLook(it, s.ids, prices) })).filter(f => f.model && !list.some(l => l.id === f.it.itemId)).sort((a, b) => a.over - b.over);
+  let added = 0;
+  for (const f of found.slice(0, 3)) {
+    if ((await env.FLIPS.get("o:" + f.it.itemId)) !== null) continue;
+    const full = await ebay(env, "item/" + encodeURIComponent(f.it.itemId));
+    const r = full && fullCheck({ ...f.it, ...full }, f.model, prices[f.model.id], { anyPrice: true });
+    if (r && r.pass) { list.push({ id: f.it.itemId, title: f.it.title, url: f.it.itemWebUrl, size: r.size, ask: +f.it.price.value, top: f.top, over: f.over }); added++; }
+  }
+  if (added) await env.FLIPS.put(key, JSON.stringify(list), { expirationTtl: 86400 });
+  return { looked: s.q, added };
+}
+
+export function offerLook(it, ids, prices) {
+  if (JUNK.test(it.title) || KIDS.test(it.title) || !it.price || it.price.currency !== "GBP") return null;
+  const model = matchModel(it.title, ids);
+  if (!model || !prices[model.id]) return null;
+  const top = maxPrice(it, model, prices[model.id]), over = +it.price.value / top;
+  return top >= 10 && over > 1 && over <= RULES.offerStretch ? { model, top, over } : null;
+}
+
 export async function run(env, now) {
   const uk = ukParts(now), hour = +uk.hour % 24, today = `${uk.year}-${uk.month}-${uk.day}`;
   if (hour < RULES.startHour) return { resting: true };
@@ -408,9 +562,11 @@ export async function run(env, now) {
   const minute = Math.floor(now / 60000), per = Math.min(RULES.searchesPerRun, searches.length);
   const picks = Array.from({ length: per }, (_, i) => searches[(minute * per + i) % searches.length]);
   const top = Math.max(...Object.values(prices));
-  const filter = encodeURIComponent(`price:[10..${Math.ceil(top * 0.7)}],priceCurrency:GBP,itemLocationCountry:GB,buyingOptions:{FIXED_PRICE|BEST_OFFER},conditionIds:{1000|1500|2990|3000}`);
+  const filter = encodeURIComponent(`price:[10..${Math.ceil(top * 0.7)}],${WHERE}`);   // fixed price and offers are what eBay returns by default
+  const typos = TYPOS.filter(s => s.ids.some(id => prices[id]));
+  if (typos.length && minute % 2 === 0) picks.push(typos[Math.floor(minute / 2) % typos.length]);
 
-  const lists = await Promise.all(picks.map(s => ebay(env, `item_summary/search?q=${encodeURIComponent(s.q)}&sort=newlyListed&limit=50&filter=${filter}`)));
+  const lists = await Promise.all(picks.map(s => ebay(env, `item_summary/search?q=${encodeURIComponent(s.q)}&sort=newlyListed&limit=${hour === RULES.startHour ? 50 : 25}&filter=${filter}`)));
   const queue = [];
   lists.forEach((res, i) => { out.searched++;
     for (const it of (res && res.itemSummaries) || []) { out.looked++;
@@ -419,16 +575,24 @@ export async function run(env, now) {
       if (look) queue.push({ it, look });
     } });
 
+  let doneToday = queue.length ? (await readDay(env, today)).checked : 0;
   for (const { it, look } of queue) {
-    if (out.checked >= RULES.maxDetailsPerRun) break;          // the rest wait for the next run
+    if (out.checked >= RULES.maxDetailsPerRun || doneToday + out.checked >= RULES.maxDetailsPerDay) break;   // the rest wait for the next run
     if ((await env.FLIPS.get("i:" + it.itemId)) !== null) { seenHere.add(it.itemId); continue; }
     const full = await ebay(env, "item/" + encodeURIComponent(it.itemId));
     out.checked++;
     const item = full && { ...it, ...full };
-    const res = item ? fullCheck(item, look.model, prices[look.model.id]) : { pass: false, no: ["listing ended"] };
+    let model = look.model, unknown = false, stop = null; const notes = [];
+    if (item && look.vague) {
+      const v = settle990(item, prices);
+      if (v.no) stop = v.no;
+      else if (v.unknown) { model = v.model; unknown = true; notes.push("⚠️ The 990 version isn't clear, so the sums use the cheapest one. Ask for a photo of the size label"); }
+      else { model = v.model; notes.push(`💡 The title only says 990, but the details point to a ${model.name}, so fewer people will find it`); }
+    } else if (item && !item.title.toLowerCase().includes(model.brand)) notes.push("💡 The brand is misspelt, so fewer people will find it");
+    const res = stop ? { pass: false, no: [stop] } : item ? fullCheck(item, model, prices[model.id], { versionUnknown: unknown }) : { pass: false, no: ["listing ended"] };
     if (res.pass) {
       const n = +(await env.FLIPS.get("count") || 0) + 1;
-      await discord(env, alertMessage(n, item, look.model, res, now));
+      await discord(env, alertMessage(n, item, model, res, now, notes));
       await env.FLIPS.put("count", String(n));
       out.alerts++;
     } else out.reasons.push(res.no[0]);
@@ -437,13 +601,13 @@ export async function run(env, now) {
   }
 
   if (out.checked) {
-    const d = JSON.parse(await env.FLIPS.get("day:" + today) || '{"checked":0,"alerts":0,"why":{}}');
+    const d = await readDay(env, today);
     d.checked += out.checked; d.alerts += out.alerts;
     for (const w of out.reasons) d.why[w] = (d.why[w] || 0) + 1;
     await env.FLIPS.put("day:" + today, JSON.stringify(d), { expirationTtl: 3 * 86400 });
   }
   if (hour === 21 && +uk.minute < 10 && (await env.FLIPS.get("summary")) !== today) {
-    const d = JSON.parse(await env.FLIPS.get("day:" + today) || '{"checked":0,"alerts":0,"why":{}}');
+    const d = await readDay(env, today);
     const why = Object.entries(d.why).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, c]) => `${w} (${c})`).join(", ");
     await discord(env, { content: `📋 **Today:** ${d.checked} cheap listings checked, ${d.alerts} worth an alert.` + (why ? ` Main reasons for saying no: ${why}.` : "") });
     await env.FLIPS.put("summary", today, { expirationTtl: 3 * 86400 });
@@ -455,12 +619,12 @@ export default {
   async scheduled(event, env) {
     const now = event.scheduledTime || Date.now();
     // Each part runs on its own, so a problem with one doesn't stop the other.
-    for (const [name, job] of [["setup", () => setup(env)], ["shops", () => shops(env, now)], ["ebay", () => run(env, now)]]) {
+    for (const [name, job] of [["setup", () => setup(env)], ["shops", () => shops(env, now)], ["ebay", () => run(env, now)], ["auctions", () => auctions(env, now)], ["offers", () => offers(env, now)]]) {
       try { const r = await job(); if (r) console.log(name + " " + JSON.stringify(r)); }
       catch (e) {
         console.log(name + " problem: " + e.message);
         // Tell you once every 6 hours at most, not every minute.
-        const key = "problem:" + name;
+        const key = "problem:" + (name === "shops" || name === "setup" ? name : "ebay");
         if (env.FLIPS && env.DISCORD_WEBHOOK && (await env.FLIPS.get(key)) === null) {
           await env.FLIPS.put(key, "1", { expirationTtl: 6 * 3600 });
           await discord(env, { content: "❌ **Flip Bot has a problem:** " + String(e.message).slice(0, 500) }).catch(() => {});
