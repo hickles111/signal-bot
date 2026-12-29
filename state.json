@@ -1,5 +1,102 @@
 {
-  "open": [],
+  "open": [
+    {
+      "inst": "XAU_USD",
+      "side": "SELL",
+      "time": "2026-12-29T17:00:00+00:00",
+      "entry": 3553.01,
+      "sl": 3580.4782885051836,
+      "tp1": 3511.807567242225,
+      "tp2": 3470.60513448445,
+      "tp3": 3429.402701726675,
+      "reasons": [
+        "Daily downtrend (below the 50-day average)",
+        "Broke the 48-hour low (3,558.59)",
+        "Stop sized to volatility (2x hourly ATR)"
+      ],
+      "session": "London/New York overlap",
+      "stop": 3580.4782885051836,
+      "hits": 0,
+      "status": "open",
+      "result_r": 0.0,
+      "risk_gbp": 21.558296973004072,
+      "lots": 0.01,
+      "too_big": true,
+      "last_seen": "2026-12-29T17:00:00+00:00"
+    },
+    {
+      "inst": "XAG_USD",
+      "side": "SELL",
+      "time": "2026-12-29T17:00:00+00:00",
+      "entry": 41.4215,
+      "sl": 42.11169746327892,
+      "tp1": 40.38620380508162,
+      "tp2": 39.35090761016324,
+      "tp3": 38.31561141524487,
+      "reasons": [
+        "Daily downtrend (below the 50-day average)",
+        "Broke the 48-hour low (41.490)",
+        "Stop sized to volatility (2x hourly ATR)"
+      ],
+      "session": "London/New York overlap",
+      "stop": 42.11169746327892,
+      "hits": 0,
+      "status": "open",
+      "result_r": 0.0,
+      "risk_gbp": 27.084836174946258,
+      "lots": 0.01,
+      "too_big": true,
+      "last_seen": "2026-12-29T17:00:00+00:00"
+    },
+    {
+      "inst": "EUR_USD",
+      "side": "SELL",
+      "time": "2026-12-29T17:00:00+00:00",
+      "entry": 1.0637,
+      "sl": 1.0661632248600224,
+      "tp1": 1.0600051627099667,
+      "tp2": 1.0563103254199335,
+      "tp3": 1.0526154881299001,
+      "reasons": [
+        "Daily downtrend (below the 50-day average)",
+        "Broke the 48-hour low (1.06590)",
+        "Stop sized to volatility (2x hourly ATR)"
+      ],
+      "session": "London/New York overlap",
+      "stop": 1.0661632248600224,
+      "hits": 0,
+      "status": "open",
+      "result_r": 0.0,
+      "risk_gbp": 1.9332450594300954,
+      "lots": 0.01,
+      "too_big": true,
+      "last_seen": "2026-12-29T17:00:00+00:00"
+    },
+    {
+      "inst": "GBP_USD",
+      "side": "SELL",
+      "time": "2026-12-29T17:00:00+00:00",
+      "entry": 1.27414,
+      "sl": 1.2775247643009509,
+      "tp1": 1.269062853548574,
+      "tp2": 1.2639857070971479,
+      "tp3": 1.2589085606457218,
+      "reasons": [
+        "Daily downtrend (below the 50-day average)",
+        "Broke the 48-hour low (1.27511)",
+        "Stop sized to volatility (2x hourly ATR)"
+      ],
+      "session": "London/New York overlap",
+      "stop": 1.2775247643009509,
+      "hits": 0,
+      "status": "open",
+      "result_r": 0.0,
+      "risk_gbp": 2.6565089401092536,
+      "lots": 0.01,
+      "too_big": true,
+      "last_seen": "2026-12-29T17:00:00+00:00"
+    }
+  ],
   "closed": [
     {
       "inst": "XAU_USD",
@@ -795,14 +892,13 @@
     }
   ],
   "last_bar": {
-    "XAU_USD": "2026-12-29T08:00:00+00:00",
-    "EUR_USD": "2026-12-29T08:00:00+00:00",
-    "GBP_USD": "2026-12-29T08:00:00+00:00",
-    "XAG_USD": "2026-12-29T08:00:00+00:00"
+    "XAU_USD": "2026-12-29T16:00:00+00:00",
+    "EUR_USD": "2026-12-29T16:00:00+00:00",
+    "GBP_USD": "2026-12-29T16:00:00+00:00",
+    "XAG_USD": "2026-12-29T16:00:00+00:00"
   },
   "last_summary": "2026-10-26",
   "sent_per_day": {
-    "2026-11-06": 1,
     "2026-11-10": 1,
     "2026-11-11": 2,
     "2026-11-12": 2,
@@ -815,7 +911,8 @@
     "2026-12-04": 1,
     "2026-12-14": 2,
     "2026-12-16": 1,
-    "2026-12-22": 1
+    "2026-12-22": 1,
+    "2026-12-29": 4
   },
   "errors": 0,
   "last_error": "2026-12-24 01:37 UTC: RuntimeError('OANDA rejected the API token (HTTP 401) - check the OANDA_API_TOKEN secret')"
