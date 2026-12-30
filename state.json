@@ -22,7 +22,7 @@
       "risk_gbp": 21.558296973004072,
       "lots": 0.01,
       "too_big": true,
-      "last_seen": "2026-12-30T10:15:00+00:00"
+      "last_seen": "2026-12-30T17:30:00+00:00"
     },
     {
       "inst": "XAG_USD",
@@ -39,14 +39,14 @@
         "Stop sized to volatility (2x hourly ATR)"
       ],
       "session": "London/New York overlap",
-      "stop": 42.11169746327892,
-      "hits": 0,
+      "stop": 41.4215,
+      "hits": 1,
       "status": "open",
-      "result_r": 0.0,
+      "result_r": 0.5,
       "risk_gbp": 27.084836174946258,
       "lots": 0.01,
       "too_big": true,
-      "last_seen": "2026-12-30T10:15:00+00:00"
+      "last_seen": "2026-12-30T17:30:00+00:00"
     },
     {
       "inst": "EUR_USD",
@@ -63,14 +63,14 @@
         "Stop sized to volatility (2x hourly ATR)"
       ],
       "session": "London/New York overlap",
-      "stop": 1.0661632248600224,
-      "hits": 0,
+      "stop": 1.0637,
+      "hits": 1,
       "status": "open",
-      "result_r": 0.0,
+      "result_r": 0.5,
       "risk_gbp": 1.9332450594300954,
       "lots": 0.01,
       "too_big": true,
-      "last_seen": "2026-12-30T10:15:00+00:00"
+      "last_seen": "2026-12-30T17:30:00+00:00"
     },
     {
       "inst": "GBP_USD",
@@ -94,7 +94,7 @@
       "risk_gbp": 2.6565089401092536,
       "lots": 0.01,
       "too_big": true,
-      "last_seen": "2026-12-30T10:15:00+00:00"
+      "last_seen": "2026-12-30T17:30:00+00:00"
     }
   ],
   "closed": [
@@ -892,10 +892,10 @@
     }
   ],
   "last_bar": {
-    "XAU_USD": "2026-12-30T09:00:00+00:00",
-    "EUR_USD": "2026-12-30T09:00:00+00:00",
-    "GBP_USD": "2026-12-30T09:00:00+00:00",
-    "XAG_USD": "2026-12-30T09:00:00+00:00"
+    "XAU_USD": "2026-12-30T16:00:00+00:00",
+    "EUR_USD": "2026-12-30T16:00:00+00:00",
+    "GBP_USD": "2026-12-30T16:00:00+00:00",
+    "XAG_USD": "2026-12-30T16:00:00+00:00"
   },
   "last_summary": "2026-10-26",
   "sent_per_day": {
