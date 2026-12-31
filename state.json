@@ -22,7 +22,31 @@
       "risk_gbp": 2.6565089401092536,
       "lots": 0.01,
       "too_big": true,
-      "last_seen": "2026-12-31T11:00:00+00:00"
+      "last_seen": "2026-12-31T18:15:00+00:00"
+    },
+    {
+      "inst": "EUR_USD",
+      "side": "SELL",
+      "time": "2026-12-31T18:00:00+00:00",
+      "entry": 1.05498,
+      "sl": 1.057877160341449,
+      "tp1": 1.0506342594878264,
+      "tp2": 1.046288518975653,
+      "tp3": 1.0419427784634794,
+      "reasons": [
+        "Daily downtrend (below the 50-day average)",
+        "Broke the 48-hour low (1.05500)",
+        "Stop sized to volatility (2x hourly ATR)"
+      ],
+      "session": "New York session",
+      "stop": 1.057877160341449,
+      "hits": 0,
+      "status": "open",
+      "result_r": 0.0,
+      "risk_gbp": 2.2858903917824027,
+      "lots": 0.01,
+      "too_big": true,
+      "last_seen": "2026-12-31T18:00:00+00:00"
     }
   ],
   "closed": [
@@ -892,14 +916,13 @@
     }
   ],
   "last_bar": {
-    "XAU_USD": "2026-12-31T10:00:00+00:00",
-    "EUR_USD": "2026-12-31T10:00:00+00:00",
-    "GBP_USD": "2026-12-31T10:00:00+00:00",
-    "XAG_USD": "2026-12-31T10:00:00+00:00"
+    "XAU_USD": "2026-12-31T17:00:00+00:00",
+    "EUR_USD": "2026-12-31T17:00:00+00:00",
+    "GBP_USD": "2026-12-31T17:00:00+00:00",
+    "XAG_USD": "2026-12-31T17:00:00+00:00"
   },
   "last_summary": "2026-10-26",
   "sent_per_day": {
-    "2026-11-10": 1,
     "2026-11-11": 2,
     "2026-11-12": 2,
     "2026-11-13": 2,
@@ -912,7 +935,8 @@
     "2026-12-14": 2,
     "2026-12-16": 1,
     "2026-12-22": 1,
-    "2026-12-29": 4
+    "2026-12-29": 4,
+    "2026-12-31": 1
   },
   "errors": 0,
   "last_error": "2026-12-24 01:37 UTC: RuntimeError('OANDA rejected the API token (HTTP 401) - check the OANDA_API_TOKEN secret')"
